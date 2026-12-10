@@ -799,11 +799,12 @@
      ไม่ตัดปุ่ม "สนใจลงทุน" ทิ้ง (เดิม overflow:hidden ทำให้กรอบไม่ยืดและส่วนล่างถูกตัด) */
   .pm-frame{overflow:visible; display:flex; flex-direction:column;}
   .pm-frame .mk-card{height:auto; flex:1 0 auto;}
-  .pm-frame .pm-banner img{border-radius:17px 17px 0 0;}
-  .pm-banner{position:relative; flex:none; aspect-ratio:780/170; background:#eef3f8;}
-  .pm-banner img{width:100%; height:100%; object-fit:cover; display:block;}
+  /* โลโก้อยู่ในกรอบคงที่ 5:1 แบบ contain (ไม่ขยายตามภาพ) และป้ายสถานะอยู่แถวของตัวเองด้านบน ไม่ทับโลโก้ */
+  .pm-banner{flex:none; display:flex; flex-direction:column; background:#fff; border-radius:17px 17px 0 0; padding:2.4cqw 3cqw 0;}
+  .pm-logo{width:100%; aspect-ratio:5/1; display:flex; align-items:center; justify-content:center; overflow:hidden;}
+  .pm-logo img{max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block;}
   .pm-status{
-    position:absolute; right:3cqw; bottom:2.4cqw; z-index:2;
+    align-self:flex-end; order:-1; margin-bottom:1.2cqw; z-index:2;
     background:linear-gradient(100deg,#FBE28A,#F5C542); color:var(--maroon);
     font-weight:800; font-size:13px; font-size:max(11.5px,3.3cqw);
     padding:1cqw 2.8cqw; border-radius:999px; box-shadow:0 3px 8px -2px rgba(110,46,50,.35);
@@ -2798,8 +2799,8 @@ function primaryCardHTML(p, i){
   <div class="sc-slide">
     <div class="mk-frame pm-frame"><article class="mk-card">
       <div class="pm-banner">
-        <img src="${p.banner}" alt="${scEsc(p.issuer)}" loading="lazy">
         <span class="pm-status" data-pm-status="${i}">${scEsc(pmStatusLabel(p))}</span>
+        <div class="pm-logo"><img src="${p.banner}" alt="${scEsc(p.issuer)}" loading="lazy"></div>
       </div>
       <div class="pm-body">
         <div class="pm-issuer">${scEsc(p.issuer)}</div>
