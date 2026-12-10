@@ -2401,6 +2401,15 @@ function sendInterest(code, finalSubmitBtn){
           unit: (document.getElementById(`unit-${c}`) || {}).value || '',
         };
       });
+    } else if(code.indexOf('pm_') === 0){
+      // ฟอร์มหุ้นกู้ตลาดแรก (ไม่อยู่ใน BONDS)
+      const p = pmFindByCode(code);
+      comment = (document.getElementById(`comment-${code}`) || {}).value || '';
+      entries = p ? [{
+        primary: p,
+        money: (document.getElementById(`money-${code}`) || {}).value || '',
+        unit: '',
+      }] : [];
     } else {
       const bond = BONDS.find(b=> b._uid === code.replace(/_cart$/, ''));
       comment = (document.getElementById(`comment-${code}`) || {}).value || '';
@@ -2467,11 +2476,16 @@ function sendInterest(code, finalSubmitBtn){
 // Build the plain-text summary (bond details + amount + comment) shared by
 // both the backend call and the mailto fallback.
 function buildInterestSummary(entries, comment){
-  const lines = entries.map(({bond:b, money, unit})=>
-    `รหัสหุ้นกู้: ${b.code}\nผู้ออก: ${b.issuer}\nYTM: ${b.ytm.toFixed(2)}%\nอายุคงเหลือ: ${b.life} ปี\nจำนวนเงิน: ${money || '-'}\nจำนวนหน่วย: ${unit || '-'}`
+  const lines = entries.map(({bond:b, primary:p, money, unit})=>
+    p
+    ? `[หุ้นกู้ตลาดแรก]\nผู้ออก: ${p.issuer}\nอัตราดอกเบี้ย: ${p.coupon || '-'}%\nอายุ: ${p.tenor || '-'}\nจองขั้นต่ำ: ${p.minAmount || '-'} บาท\nจำนวนเงิน: ${money || '-'}`
+    : `รหัสหุ้นกู้: ${b.code}\nผู้ออก: ${b.issuer}\nYTM: ${b.ytm.toFixed(2)}%\nอายุคงเหลือ: ${b.life} ปี\nจำนวนเงิน: ${money || '-'}\nจำนวนหน่วย: ${unit || '-'}`
   );
   const body = `รายการที่สนใจซื้อ:\n\n${lines.join('\n\n')}\n\n${comment.trim() ? 'ข้อมูลติดต่อกลับ / Comment:\n' + comment.trim() : ''}`;
-  const subject = entries.length > 1 ? `สนใจซื้อหุ้นกู้ (${entries.length} รายการ)` : `สนใจซื้อหุ้นกู้ ${entries[0].bond.code}`;
+  const first = entries[0];
+  const subject = entries.length > 1
+    ? `สนใจซื้อหุ้นกู้ (${entries.length} รายการ)`
+    : first.primary ? `สนใจลงทุนหุ้นกู้ตลาดแรก ${first.primary.issuer}` : `สนใจซื้อหุ้นกู้ ${first.bond.code}`;
   return { subject, body };
 }
 
