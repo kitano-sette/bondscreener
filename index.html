@@ -1591,7 +1591,7 @@ function renderCartCheckout(){
           <div class="cart-item-code">${b.highlight ? '<span class="star">★</span>' : ''}${b.code}</div>
           <div class="checkout-item-min">YTM <b>${b.ytm.toFixed(2)}%</b> · อายุคงเหลือ <b>${b.life}</b> ปี · ซื้อขั้นต่ำ <b>${b.minPurchase}</b> บาท</div>
 
-          <div class="min-notice" id="minNotice-${code}">โปรดซื้อด้วยจำนวนขั้นต่ำ</div>
+          <div class="min-notice" id="minNotice-${code}">ระบบปรับเป็นจำนวนขั้นต่ำ</div>
           <div class="amount-fields">
             <div class="amount-wrap">
               <input type="text" inputmode="numeric" class="buy-input amount-money" id="money-${code}" data-code="${code}" placeholder="จำนวนเงิน">
@@ -2057,7 +2057,7 @@ function bondCardHTML(b, instanceCode, opts){
 
       ${showActions ? `
       <div class="buy-expand" id="expand-${instanceCode}">
-        <div class="min-notice" id="minNotice-${instanceCode}">โปรดซื้อด้วยจำนวนขั้นต่ำ</div>
+        <div class="min-notice" id="minNotice-${instanceCode}">ระบบปรับเป็นจำนวนขั้นต่ำ</div>
         <div class="amount-fields">
           <div class="amount-wrap">
             <input type="text" inputmode="numeric" class="buy-input amount-money" id="money-${instanceCode}" data-code="${instanceCode}" placeholder="จำนวนเงิน">
@@ -2096,7 +2096,7 @@ function updateDatePill(){
   document.getElementById('datePill').textContent = `${day} ${month} ${buddhistYear}`;
 }
 
-// "โปรดซื้อด้วยจำนวนขั้นต่ำ" / "เกินวงเงินเสนอขาย" แสดงเฉพาะกล่องสนใจซื้อของ
+// "ระบบปรับเป็นจำนวนขั้นต่ำ" / "เกินวงเงินเสนอขาย" แสดงเฉพาะกล่องสนใจซื้อของ
 // หุ้นกู้นั้นๆ เหนือฟิลด์จำนวน เป็นเวลา 3 วินาที — ข้อความเปลี่ยนได้ตามสถานการณ์
 const minNoticeTimers = {};
 function showMinNotice(code, message){
@@ -2638,7 +2638,7 @@ document.addEventListener('blur', (e)=>{
       t.value = minForThisField.toLocaleString('en-US');
       const suffix = document.getElementById(`${kind.suffixPrefix}-${code}`);
       if(suffix) suffix.classList.add('show');
-      showMinNotice(code, 'โปรดซื้อด้วยจำนวนขั้นต่ำ');
+      showMinNotice(code, 'ระบบปรับเป็นจำนวนขั้นต่ำ');
     } else if(maxForThisField > 0 && raw > maxForThisField){
       t.value = maxForThisField.toLocaleString('en-US');
       const suffix = document.getElementById(`${kind.suffixPrefix}-${code}`);
@@ -3027,7 +3027,7 @@ function pmFindByCode(code){ return PRIMARY_BONDS.find(p => pmCode(p) === code);
 function pmBuyFormHTML(code){
   return `
   <div class="buy-expand open" id="expand-${code}">
-    <div class="min-notice" id="minNotice-${code}">โปรดซื้อด้วยจำนวนขั้นต่ำ</div>
+    <div class="min-notice" id="minNotice-${code}">ระบบปรับเป็นจำนวนขั้นต่ำ</div>
     <div class="amount-fields">
       <div class="amount-wrap">
         <input type="text" inputmode="numeric" class="buy-input amount-money" id="money-${code}" data-code="${code}" placeholder="จำนวนเงิน">
