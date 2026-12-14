@@ -264,11 +264,12 @@ $('#save').onclick=async()=>{
   if(!F.th.value.trim()&&!F.en.value.trim())return toast('ต้องใส่ชื่อไทยหรืออังกฤษอย่างน้อยหนึ่งช่อง',true);
   if(!editing&&ROWS.some(r=>r.issuer_key===key))return toast('issuer_key นี้มีอยู่แล้ว',true);
   const pre=F.pre.value.trim().toUpperCase();
-  const o={name_th:F.th.value.trim()||null,name_en:F.en.value.trim()||null,name_aliases:F.al.value.trim()||null,code_prefix:pre||null,
-    domain:dom(F.dom.value)||null,ticker:F.tk.value.trim().toUpperCase()||null,logo_status:F.st.value,note:F.note.value.trim()||null};
+  // คอลัมน์ข้อความของตารางเดิมอาจตั้ง NOT NULL -> ช่องว่างส่งเป็น '' ไม่ใช่ null
+  const o={name_th:F.th.value.trim(),name_en:F.en.value.trim(),name_aliases:F.al.value.trim(),code_prefix:pre,
+    domain:dom(F.dom.value),ticker:F.tk.value.trim().toUpperCase(),logo_status:F.st.value,note:F.note.value.trim()};
   const dup=pre&&ROWS.find(r=>String(r.code_prefix||'').toUpperCase()===pre&&r.issuer_key!==key);
   if(dup&&!confirm('code_prefix '+pre+' ซ้ำกับ "'+(dup.name_th||dup.issuer_key)+'" ต้องการบันทึกต่อหรือไม่?'))return;
-  const q=editing?sb.from('issuers').update(o).eq('issuer_key',key):sb.from('issuers').insert({issuer_key:key,...o});
+  const q=editing?sb.from('issuers').update(o).eq('issuer_key',key):sb.from('issuers').insert({issuer_key:key,logo_url:'',bonds_count:0,...o});
   const {error}=await q;if(error)return toast('ผิดพลาด: '+error.message,true);
   $('#ed').close();toast(editing?'บันทึกแล้ว':'เพิ่มผู้ออกแล้ว');await load();
 };
