@@ -326,6 +326,18 @@
   .card-head{display:flex; justify-content:space-between; gap:8px; align-items:flex-start;}
   .bond-name{font-weight:700; color:var(--brown); font-size:16px;}
   .bond-name .star{color:var(--gold); margin-right:4px;}
+
+  /* ---------- Issuer logo (Brandfetch) ---------- */
+  .il{flex:none; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; vertical-align:middle;}
+  .il:empty{display:none;}
+  .il img{width:100%; height:100%; object-fit:contain; display:block; animation:ilIn .25s ease-out;}
+  @keyframes ilIn{from{opacity:0; transform:scale(.92);}to{opacity:1; transform:none;}}
+  .il-sm{width:26px; height:26px;}
+  .il-lg{width:32px; width:max(32px,10.4cqw); height:32px; height:max(32px,10.4cqw);}
+  .bn-row{display:flex; align-items:center; gap:7px;}
+  .bn-row .star{color:var(--gold); line-height:1; flex:none;}
+  .sec-brand{display:flex; align-items:center; justify-content:center; gap:2.4cqw;}
+  .sec-brand .sec-code{min-width:0;}
   .new-badge{
     display:block;
     width:fit-content;
@@ -1264,6 +1276,113 @@ if (SUPABASE_CONFIGURED) {
 const SEND_INTEREST_FUNCTION_URL = SUPABASE_CONFIGURED
   ? `${SUPABASE_URL}/functions/v1/send-bond-interest`
   : "";
+
+// ---------- Issuer logos (ตาราง issuers ใน Supabase + Brandfetch Logo API + โลโก้สำรองใน Supabase Storage) ----------
+// "1id…" คือ Client ID ของ Brandfetch (public key ที่ออกแบบให้ใส่ในหน้าเว็บได้)
+// แนะนำ: Brandfetch Dashboard > Allowed domains > ล็อกให้ใช้ได้เฉพาะโดเมนเว็บของคุณ
+const BRANDFETCH_CLIENT_ID = "1idLAdw49TU1gIg27Ja";
+const ISSUERS_TABLE = "issuers";
+// แสดงโลโก้เฉพาะสถานะเหล่านี้ (review / none = ไม่แสดงอะไร)
+const IL_SHOW = ['verified', 'draft'];
+const IL_CACHE_KEY = 'issuersCache_v1';
+let ISSUERS = [];
+let _ilByName = new Map();
+let _ilByPrefix = new Map();
+function ilEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// ทำชื่อให้เทียบกันได้: ตัด "บริษัท / จำกัด / (มหาชน)" ช่องว่าง จุด ขีด วงเล็บ
+function ilNorm(n){ return String(n || '').toLowerCase().replace(/บริษัท|จำกัด|มหาชน|[\s.\-_,()]/g, ''); }
+function ilPrefix(code){ const m = String(code || '').toUpperCase().match(/^[A-Z&]+/); return m ? m[0] : ''; }
+function ilBuildIndex(rows){
+  ISSUERS = Array.isArray(rows) ? rows : [];
+  _ilByName = new Map(); _ilByPrefix = new Map();
+  ISSUERS.forEach(r => {
+    const names = [r.name_th].concat(String(r.name_aliases || '').split('|'));
+    names.forEach(n => { const k = ilNorm(n); if(k) _ilByName.set(k, r); });
+    const pre = String(r.code_prefix || '').toUpperCase();
+    if(pre) _ilByPrefix.set(pre, r);
+  });
+}
+function ilFind(b){
+  if(!b) return null;
+  return _ilByName.get(ilNorm(b.issuer)) || _ilByPrefix.get(ilPrefix(b.code)) || null;
+}
+// ลำดับลองโหลดภาพ (ถ้าโหลดไม่ขึ้น จะลองลิงก์ถัดไปอัตโนมัติ — ดู error handler ด้านล่าง)
+//  logo_source = 'auto' (ค่าเริ่มต้น): Brandfetch (ไอคอน -> โลโก้ปกติ) -> โลโก้ที่อัปโหลดเอง (own_logo_url) -> logo_url เดิม -> ซ่อน
+//  logo_source = 'own'  (Brandfetch โลโก้ผิด): โลโก้ที่อัปโหลดเอง -> logo_url เดิม -> ซ่อน (ไม่เรียก Brandfetch)
+function ilOwnUrl(r){ return String((r && r.own_logo_url) || '').trim(); }
+function ilUrls(r, px){
+  const own = [];
+  const ou = ilOwnUrl(r);
+  if(ou) own.push(ou);
+  // logo_url (แบบเดิม) ต้องเป็นลิงก์ไฟล์รูปจริง ถ้าใส่แค่ชื่อเว็บ เช่น www.gpscgroup.com จะถือเป็นโดเมนแทน
+  let lu = String(r.logo_url || '').trim();
+  let domFromLogo = '';
+  if(lu){
+    const bare = lu.replace(/^https?:\/\//i, '');
+    if(bare.indexOf('/') < 0) domFromLogo = bare;
+    else own.push(/^https?:\/\//i.test(lu) ? lu : 'https://' + bare);
+  }
+  // บังคับใช้โลโก้ของเราแทน Brandfetch (เฉพาะเมื่อมีไฟล์ให้ใช้จริง)
+  if(r.logo_source === 'own' && own.length) return own;
+  // Brandfetch ใช้โดเมนหลักของแบรนด์ ไม่ต้องมี www. (ตัด https://, www. และ path ให้อัตโนมัติ)
+  const bf = [];
+  const dom = String(r.domain || domFromLogo || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+  if(dom){
+    const base = 'https://cdn.brandfetch.io/domain/' + encodeURIComponent(dom) + '/w/' + px + '/h/' + px;
+    bf.push(base + '/type/icon/fallback/404?c=' + BRANDFETCH_CLIENT_ID);
+    bf.push(base + '/fallback/404?c=' + BRANDFETCH_CLIENT_ID);
+  }
+  return bf.concat(own);
+}
+function ilInner(b, px){
+  const r = ilFind(b);
+  // มีโลโก้ที่อัปโหลดเองแล้ว = แสดงเสมอ แม้ logo_status จะเป็น none/review
+  if(!r || (!ilOwnUrl(r) && IL_SHOW.indexOf(r.logo_status) < 0)) return '';
+  const urls = ilUrls(r, px);
+  if(!urls.length) return '';
+  return '<img class="il-img" data-ik="' + ilEsc(r.issuer_key) + '" data-i="0" data-px="' + px + '" alt="" loading="lazy" decoding="async" referrerpolicy="origin" src="' + ilEsc(urls[0]) + '">';
+}
+// size: 'sm' (การ์ดรายการ) | 'lg' (การ์ด Highlight)
+function issuerLogoHTML(b, size){
+  const px = size === 'lg' ? 128 : 96;
+  return '<span class="il il-' + (size === 'lg' ? 'lg' : 'sm') + '" data-nm="' + ilEsc(b.issuer || '') + '" data-code="' + ilEsc(b.code || '') + '" data-px="' + px + '" aria-hidden="true">' + ilInner(b, px) + '</span>';
+}
+// เติม/ซ่อนโลโก้ในการ์ดที่วาดไปแล้ว (หลังโหลดตาราง issuers เสร็จ)
+function ilRefreshAll(){
+  document.querySelectorAll('.il[data-code]').forEach(el => {
+    el.innerHTML = ilInner({ issuer: el.dataset.nm, code: el.dataset.code }, +el.dataset.px || 96);
+  });
+}
+// โหลดภาพไม่ขึ้น -> ลองลิงก์ถัดไป -> ถ้าหมดแล้วซ่อนโลโก้ (ไม่แสดงอะไรแทน)
+document.addEventListener('error', function(e){
+  const img = e.target;
+  if(!img || img.tagName !== 'IMG' || !img.classList.contains('il-img')) return;
+  const wrap = img.closest('.il'); if(!wrap) return;
+  const r = ISSUERS.find(x => x.issuer_key === img.dataset.ik);
+  const next = (+img.dataset.i || 0) + 1;
+  const urls = r ? ilUrls(r, +img.dataset.px || 96) : [];
+  if(urls[next]){ img.dataset.i = String(next); img.src = urls[next]; }
+  else { wrap.innerHTML = ''; }
+}, true);
+async function loadIssuers(){
+  if(!SUPABASE_CONFIGURED || !sb) return;
+  try{
+    const { data, error } = await sb.from(ISSUERS_TABLE).select('*');
+    if(error) throw error;
+    ilBuildIndex(data || []);
+    try{ localStorage.setItem(IL_CACHE_KEY, JSON.stringify(data || [])); }catch(e){}
+    ilRefreshAll();
+  }catch(e){ console.warn('โหลดตาราง issuers ไม่สำเร็จ (ยังไม่ได้สร้างตาราง?)', e); }
+}
+// แสดงผลทันทีจากแคชของครั้งก่อน แล้วค่อยอัปเดตจากเซิร์ฟเวอร์
+try{ ilBuildIndex(JSON.parse(localStorage.getItem(IL_CACHE_KEY) || '[]')); }catch(e){}
+loadIssuers();
+if(SUPABASE_CONFIGURED && sb){
+  sb.channel('issuers-changes-screener')
+    .on('postgres_changes', { event: '*', schema: 'public', table: ISSUERS_TABLE }, loadIssuers)
+    .subscribe();
+}
+
 const BONDS_TABLE = "bonds";
 let BONDS = [];
 let _bondUidSeq = 0; // guarantees every card gets a unique DOM id, even when two bonds share the same "code" (same-name bonds)
@@ -2005,7 +2124,7 @@ function bondCardHTML(b, instanceCode, opts){
     <div class="card${showActions ? '' : ' card-in-cart'}">
       <div class="card-head">
         <div>
-          <div class="bond-name">${isNewBond(b) ? '<span class="new-badge">NEW</span>' : ''}${b.highlight ? '<span class="star">★</span>' : ''}${b.code}</div>
+          <div class="bond-name">${isNewBond(b) ? '<span class="new-badge">NEW</span>' : ''}<div class="bn-row">${b.highlight ? '<span class="star">★</span>' : ''}${issuerLogoHTML(b,'sm')}<span>${b.code}</span></div></div>
           <div class="bond-issuer">${b.bondName || b.issuer}</div>
           ${b.rights ? `<div class="bond-rights">${b.rights}</div>` : ''}
           ${featureTag(b.feature)}
@@ -2907,7 +3026,7 @@ function secondaryCardHTML(b, i, arr){
     <div class="mk-frame sec-frame"><article class="mk-card">
       <div class="sec-top">
         ${total > 1 ? `<span class="sec-num">${i + 1} / ${total}</span>` : ''}
-        <div class="sec-code">${scEsc(b.code)}</div>
+        <div class="sec-brand">${issuerLogoHTML(b,'lg')}<div class="sec-code">${scEsc(b.code)}</div></div>
         <div class="sec-issuer">${scEsc(b.bondName || b.issuer)}</div>
       </div>
       <div class="sec-kpis">
