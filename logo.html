@@ -5,59 +5,73 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Logo Manager | จัดการผู้ออกหุ้นกู้และโลโก้</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Kanit:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--brown:#5b3a29;--gold:#c8962e;--bg:#faf6f0;--line:#e8dfd2;--muted:#8a7a6c;--ok:#2e7d4f;--bad:#b4432e;--warn:#b7791f}
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Thai",Sarabun,sans-serif;background:var(--bg);color:var(--brown)}
-header{padding:14px 16px 10px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
-h1{margin:0;font-size:18px}.sub{font-size:12px;color:var(--muted);margin-top:2px}
-.tabs{display:flex;gap:6px;margin-top:10px}
-.tab{padding:8px 14px;border-radius:8px 8px 0 0;border:1px solid var(--line);background:#f3ece1;cursor:pointer;font-size:13.5px;color:var(--brown)}
-.tab.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+:root{--brown:#4A3A34;--amber1:#F6A93B;--amber2:#E8862A;--cream:#FBF6EC;--ink:#332621;--soft:#7A6B62;--line:#EAE0CF;--gold:#C98A12;--ok:#4C8B3B;--bad:#B4432E;--warn:#B7791F}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:'Noto Sans Thai',sans-serif;background:var(--cream);color:var(--ink);padding-bottom:48px}
+/* หัวเว็บ: ไม่ตรึง เลื่อนหายไปตามปกติ */
+.hero{background:radial-gradient(600px 300px at 15% 10%,rgba(255,255,255,.25),transparent 60%),linear-gradient(120deg,#F2A63C 0%,#E8862A 45%,#D9691F 100%);padding:22px 16px 40px;color:#fff}
+.wrap{max-width:960px;margin:0 auto}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+h1{margin:0;font-family:Kanit,sans-serif;font-size:24px;font-weight:700;letter-spacing:.2px}
+.sub{font-size:13px;opacity:.92;margin-top:4px}
+.hbtn{display:flex;gap:8px}
+.hbtn button{background:#fff;color:var(--brown);border:0;font-weight:600}
+.hbtn button.gold{background:var(--brown);color:#fff}
+.panel{max-width:960px;margin:-22px auto 0;padding:0 12px;position:relative}
+.ctrl{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 4px 14px rgba(74,58,52,.08)}
+.tabs{display:flex;gap:6px;background:#F5EDDC;padding:4px;border-radius:12px}
+.tab{flex:1;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:var(--soft);font-size:14px;font-weight:600;cursor:pointer}
+.tab.on{background:#fff;color:var(--brown);box-shadow:0 1px 4px rgba(0,0,0,.1)}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.bar input,.bar select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;background:#fff;color:var(--brown)}
-.bar input{flex:1 1 170px}
-.chip{padding:7px 11px;border:1px solid var(--line);background:#fff;border-radius:999px;font-size:12.5px;cursor:pointer;color:var(--brown)}
-.chip.on{background:var(--brown);color:#fff;border-color:var(--brown)}
-.stats{font-size:12px;color:var(--muted);margin-top:8px}
-main{padding:12px;max-width:960px;margin:0 auto;display:grid;gap:10px}
-.row{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
-.row.drag{outline:2px dashed var(--gold);background:#fffbf0}
-.hd{display:flex;gap:10px;align-items:center}
-.th{display:flex;gap:6px;flex:none}
-.box{width:48px;height:48px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;background:#fff;position:relative}
-.box img{max-width:100%;max-height:100%;object-fit:contain}
-.box small{position:absolute;bottom:-1px;right:2px;font-size:8px;color:var(--muted);background:#fff;padding:0 2px}
-.nm{font-weight:700;font-size:14.5px}.meta{font-size:12px;color:var(--muted);word-break:break-all}
-.bd{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
-.b{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:#f8f4ec}
-.b.ok{color:var(--ok);border-color:#bfe0cc;background:#f1faf4}.b.bad{color:var(--bad);border-color:#efc5bb;background:#fdf3f0}.b.warn{color:var(--warn);border-color:#ecd9a8;background:#fff9e8}
-.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-button{padding:7px 12px;border-radius:8px;border:1px solid var(--brown);background:var(--brown);color:#fff;font-size:13px;cursor:pointer}
-button.g{background:#fff;color:var(--brown)}button.d{background:#fff;color:var(--bad);border-color:var(--bad)}button.gold{background:var(--gold);border-color:var(--gold)}
+.bar input,.bar select{padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}
+.bar input{flex:1 1 180px}
+.chip{padding:7px 12px;border:1px solid var(--line);background:#fff;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;color:var(--brown)}
+.chip.on{background:var(--amber2);color:#fff;border-color:var(--amber2)}
+.stats{font-size:12.5px;color:var(--soft);margin-top:10px}
+main{padding:14px 12px;max-width:960px;margin:0 auto;display:grid;gap:12px}
+.row{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 2px 8px rgba(74,58,52,.05)}
+.row.drag{outline:2px dashed var(--amber2);background:#FFF8EA}
+.hd{display:flex;gap:12px;align-items:center}
+.th{display:flex;gap:8px;flex:none}
+.box{width:56px;height:56px;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fff;position:relative}
+.box img{max-width:82%;max-height:82%;object-fit:contain}
+.box small{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--soft);background:#fff;padding:0 4px;border-radius:6px;border:1px solid var(--line)}
+.nm{font-weight:700;font-size:15px;color:var(--brown)}
+.meta{font-size:12.5px;color:var(--soft);word-break:break-all;margin-top:2px}
+.bd{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 2px}
+.b{font-size:11.5px;padding:3px 9px;border-radius:999px;background:#F5EDDC;color:var(--soft)}
+.b.ok{background:#EBF5E7;color:var(--ok)}.b.bad{background:#FBEAE6;color:var(--bad)}.b.warn{background:#FFF3D6;color:var(--warn)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+button{padding:8px 14px;border-radius:10px;border:1px solid var(--amber2);background:var(--amber2);color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+button.g{background:#fff;color:var(--brown);border-color:var(--line)}
+button.d{background:#fff;color:var(--bad);border-color:#EFC5BB}
+button.gold{background:var(--brown);border-color:var(--brown)}
 button:disabled{opacity:.5}
-label.sw{display:flex;align-items:center;gap:6px;font-size:12.5px}
-.empty{padding:28px;text-align:center;color:var(--muted);font-size:14px}
-dialog{border:0;border-radius:14px;padding:18px;width:min(520px,94vw);color:var(--brown)}
+label.sw{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink)}
+.empty{padding:32px;text-align:center;color:var(--soft);font-size:14px}
+dialog{border:0;border-radius:18px;padding:20px;width:min(520px,94vw);color:var(--ink);font-family:inherit}
 dialog::backdrop{background:#0006}
-dialog h2{margin:0 0 12px;font-size:16px}
-.f{display:grid;gap:10px}.f label{font-size:12px;color:var(--muted);display:grid;gap:3px}
-.f input,.f select,.f textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;color:var(--brown);width:100%}
+dialog h2{margin:0 0 14px;font-size:17px;color:var(--brown)}
+.f{display:grid;gap:10px}.f label{font-size:12.5px;color:var(--soft);display:grid;gap:4px}
+.f input,.f select{padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;color:var(--ink);width:100%}
 .f .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pv{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
-.dact{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
-#msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--brown);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;display:none;max-width:90vw;z-index:30}
+.pv{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--soft)}
+.dact{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--brown);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;display:none;max-width:90vw;z-index:30}
 #msg.err{background:var(--bad)}
+@media(max-width:520px){.f .two{grid-template-columns:1fr}.hd{align-items:flex-start}}
 </style>
 </head>
 <body>
-<header>
-  <div class="top">
-    <div><h1>จัดการผู้ออกหุ้นกู้และโลโก้</h1>
-      <div class="sub">เทียบ Brandfetch กับโลโก้ของเรา · ลากไฟล์ภาพวางบนการ์ดเพื่ออัปโหลดได้</div></div>
-    <div style="display:flex;gap:6px"><button class="gold" id="add">+ เพิ่มผู้ออก</button><button class="g" id="exp">Export CSV</button></div>
-  </div>
+<div class="hero"><div class="wrap"><div class="top">
+  <div><h1>จัดการผู้ออกหุ้นกู้และโลโก้</h1>
+  <div class="sub">เทียบ Brandfetch กับโลโก้ของเรา · ลากไฟล์ภาพวางบนการ์ดเพื่ออัปโหลดได้</div></div>
+  <div class="hbtn"><button class="gold" id="add">+ เพิ่มผู้ออก</button><button id="exp">Export CSV</button></div>
+</div></div></div>
+<div class="panel"><div class="ctrl">
   <div class="tabs"><button class="tab on" data-t="iss">ผู้ออกทั้งหมด</button><button class="tab" data-t="un" id="tun">ยังไม่มีในตาราง</button></div>
   <div class="bar" id="bar">
     <input id="q" type="search" placeholder="ค้นหาชื่อ / ticker / โดเมน / prefix">
@@ -68,7 +82,7 @@ dialog h2{margin:0 0 12px;font-size:16px}
     <select id="st"><option value="">ทุกสถานะ</option><option>verified</option><option>draft</option><option>review</option><option>none</option></select>
   </div>
   <div class="stats" id="stats"></div>
-</header>
+</div></div>
 <main id="list"><div class="empty">กำลังโหลด…</div></main>
 
 <dialog id="ed"><h2 id="edt"></h2><div class="f">
