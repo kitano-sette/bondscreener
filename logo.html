@@ -3,205 +3,306 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Logo Manager | จัดการโลโก้ผู้ออกหุ้นกู้</title>
+<title>Logo Manager | จัดการผู้ออกหุ้นกู้และโลโก้</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root{--brown:#5b3a29;--gold:#c8962e;--bg:#faf6f0;--card:#fff;--line:#e8dfd2;--muted:#8a7a6c;--ok:#2e7d4f;--bad:#b4432e;}
-  *{box-sizing:border-box;}
-  body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Thai","Sarabun",sans-serif;background:var(--bg);color:var(--brown);}
-  header{padding:16px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5;}
-  h1{margin:0 0 4px;font-size:18px;}
-  .sub{font-size:12.5px;color:var(--muted);}
-  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
-  .bar input{flex:1 1 180px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:14px;}
-  .chip{padding:8px 12px;border:1px solid var(--line);background:#fff;border-radius:999px;font-size:13px;cursor:pointer;color:var(--brown);}
-  .chip.on{background:var(--brown);color:#fff;border-color:var(--brown);}
-  main{padding:12px;max-width:900px;margin:0 auto;display:grid;gap:10px;}
-  .row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;}
-  .nm{font-weight:700;font-size:14.5px;}
-  .meta{font-size:12px;color:var(--muted);margin-top:2px;word-break:break-all;}
-  .logos{display:flex;gap:12px;margin:10px 0;}
-  .lb{flex:1;border:1px dashed var(--line);border-radius:10px;padding:8px;text-align:center;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;}
-  .lb .cap{font-size:11.5px;color:var(--muted);}
-  .lb .box{width:64px;height:64px;display:flex;align-items:center;justify-content:center;}
-  .lb img{max-width:100%;max-height:100%;object-fit:contain;}
-  .tag{font-size:11.5px;font-weight:700;}
-  .tag.ok{color:var(--ok);} .tag.bad{color:var(--bad);}
-  .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
-  button,.btn{padding:8px 12px;border-radius:8px;border:1px solid var(--brown);background:var(--brown);color:#fff;font-size:13px;cursor:pointer;}
-  button.ghost{background:#fff;color:var(--brown);}
-  button.del{background:#fff;color:var(--bad);border-color:var(--bad);}
-  button:disabled{opacity:.5;cursor:default;}
-  label.sw{display:flex;align-items:center;gap:6px;font-size:13px;}
-  #msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--brown);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;display:none;max-width:90vw;z-index:20;}
-  #msg.err{background:var(--bad);}
-  .empty{padding:30px;text-align:center;color:var(--muted);}
+:root{--brown:#5b3a29;--gold:#c8962e;--bg:#faf6f0;--line:#e8dfd2;--muted:#8a7a6c;--ok:#2e7d4f;--bad:#b4432e;--warn:#b7791f}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Thai",Sarabun,sans-serif;background:var(--bg);color:var(--brown)}
+header{padding:14px 16px 10px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+h1{margin:0;font-size:18px}.sub{font-size:12px;color:var(--muted);margin-top:2px}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tab{padding:8px 14px;border-radius:8px 8px 0 0;border:1px solid var(--line);background:#f3ece1;cursor:pointer;font-size:13.5px;color:var(--brown)}
+.tab.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bar input,.bar select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;background:#fff;color:var(--brown)}
+.bar input{flex:1 1 170px}
+.chip{padding:7px 11px;border:1px solid var(--line);background:#fff;border-radius:999px;font-size:12.5px;cursor:pointer;color:var(--brown)}
+.chip.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.stats{font-size:12px;color:var(--muted);margin-top:8px}
+main{padding:12px;max-width:960px;margin:0 auto;display:grid;gap:10px}
+.row{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.row.drag{outline:2px dashed var(--gold);background:#fffbf0}
+.hd{display:flex;gap:10px;align-items:center}
+.th{display:flex;gap:6px;flex:none}
+.box{width:48px;height:48px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;background:#fff;position:relative}
+.box img{max-width:100%;max-height:100%;object-fit:contain}
+.box small{position:absolute;bottom:-1px;right:2px;font-size:8px;color:var(--muted);background:#fff;padding:0 2px}
+.nm{font-weight:700;font-size:14.5px}.meta{font-size:12px;color:var(--muted);word-break:break-all}
+.bd{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.b{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:#f8f4ec}
+.b.ok{color:var(--ok);border-color:#bfe0cc;background:#f1faf4}.b.bad{color:var(--bad);border-color:#efc5bb;background:#fdf3f0}.b.warn{color:var(--warn);border-color:#ecd9a8;background:#fff9e8}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+button{padding:7px 12px;border-radius:8px;border:1px solid var(--brown);background:var(--brown);color:#fff;font-size:13px;cursor:pointer}
+button.g{background:#fff;color:var(--brown)}button.d{background:#fff;color:var(--bad);border-color:var(--bad)}button.gold{background:var(--gold);border-color:var(--gold)}
+button:disabled{opacity:.5}
+label.sw{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.empty{padding:28px;text-align:center;color:var(--muted);font-size:14px}
+dialog{border:0;border-radius:14px;padding:18px;width:min(520px,94vw);color:var(--brown)}
+dialog::backdrop{background:#0006}
+dialog h2{margin:0 0 12px;font-size:16px}
+.f{display:grid;gap:10px}.f label{font-size:12px;color:var(--muted);display:grid;gap:3px}
+.f input,.f select,.f textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;color:var(--brown);width:100%}
+.f .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pv{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.dact{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+#msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--brown);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;display:none;max-width:90vw;z-index:30}
+#msg.err{background:var(--bad)}
 </style>
 </head>
 <body>
 <header>
-  <h1>จัดการโลโก้ผู้ออกหุ้นกู้</h1>
-  <div class="sub">เทียบโลโก้ Brandfetch กับโลโก้ของเรา · อัปโหลดโลโก้สำรองลง Supabase Storage (bucket: issuer-logos)</div>
-  <div class="bar">
-    <input id="q" type="search" placeholder="ค้นหาชื่อ / ticker / โดเมน">
-    <button class="chip on" data-f="all">ทั้งหมด</button>
-    <button class="chip" data-f="nobf">Brandfetch ไม่มีโลโก้</button>
-    <button class="chip" data-f="own">มีโลโก้ของเรา</button>
+  <div class="top">
+    <div><h1>จัดการผู้ออกหุ้นกู้และโลโก้</h1>
+      <div class="sub">เทียบ Brandfetch กับโลโก้ของเรา · ลากไฟล์ภาพวางบนการ์ดเพื่ออัปโหลดได้</div></div>
+    <div style="display:flex;gap:6px"><button class="gold" id="add">+ เพิ่มผู้ออก</button><button class="g" id="exp">Export CSV</button></div>
   </div>
+  <div class="tabs"><button class="tab on" data-t="iss">ผู้ออกทั้งหมด</button><button class="tab" data-t="un" id="tun">ยังไม่มีในตาราง</button></div>
+  <div class="bar" id="bar">
+    <input id="q" type="search" placeholder="ค้นหาชื่อ / ticker / โดเมน / prefix">
+    <button class="chip on" data-f="all">ทั้งหมด</button>
+    <button class="chip" data-f="nologo">ไม่มีโลโก้เลย</button>
+    <button class="chip" data-f="nobf">Brandfetch ไม่พบ</button>
+    <button class="chip" data-f="own">มีโลโก้ของเรา</button>
+    <select id="st"><option value="">ทุกสถานะ</option><option>verified</option><option>draft</option><option>review</option><option>none</option></select>
+  </div>
+  <div class="stats" id="stats"></div>
 </header>
 <main id="list"><div class="empty">กำลังโหลด…</div></main>
+
+<dialog id="ed"><h2 id="edt"></h2><div class="f">
+  <div class="two"><label>issuer_key (a-z 0-9 _ -)<input id="f_key"></label><label>ticker<input id="f_ticker"></label></div>
+  <label>ชื่อไทย (name_th)<input id="f_th"></label>
+  <label>ชื่ออังกฤษ (name_en)<input id="f_en"></label>
+  <label>ชื่อเรียกอื่น (name_aliases คั่นด้วย |)<input id="f_al"></label>
+  <div class="two"><label>code_prefix (ตัวอักษรหน้ารหัสหุ้นกู้)<input id="f_pre"></label><label>โดเมน (เช่น ais.co.th)<input id="f_dom"></label></div>
+  <div class="pv"><div class="box"><img id="pvimg" alt="" hidden></div><span id="pvt">พิมพ์โดเมนเพื่อดูตัวอย่างจาก Brandfetch</span></div>
+  <div class="two"><label>logo_status<select id="f_st"><option>draft</option><option>verified</option><option>review</option><option>none</option></select></label>
+  <label>หมายเหตุ<input id="f_note"></label></div>
+</div><div class="dact"><button class="g" data-close>ยกเลิก</button><button id="save">บันทึก</button></div></dialog>
+
+<dialog id="ad"><h2>เพิ่มเป็นชื่อเรียกอื่นของผู้ออกเดิม</h2><div class="f">
+  <label>ชื่อที่พบในหุ้นกู้<input id="a_name" readonly></label>
+  <label>เลือกผู้ออกที่ตรงกัน<select id="a_sel"></select></label>
+</div><div class="dact"><button class="g" data-close>ยกเลิก</button><button id="a_ok">ยืนยัน</button></div></dialog>
 <div id="msg"></div>
 
 <script>
-// ใช้ค่าเดียวกับ index.html / bond-warehouse.html
-const SUPABASE_URL = "https://tenxmodzwveejywfkfoi.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlbnhtb2R6d3ZlZWp5d2ZrZm9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2NzUwMTQsImV4cCI6MjEwMjI1MTAxNH0.7F1GZxsDgdRb2NfVXjOUs3OVxEXcvc3HHy4OgWIGhcc";
-const BRANDFETCH_CLIENT_ID = "1idLAdw49TU1gIg27Ja";
-const BUCKET = "issuer-logos";
-const MAX_PX = 320; // ย่อภาพ raster ให้ด้านยาวสุดไม่เกินนี้
+const SUPABASE_URL="https://tenxmodzwveejywfkfoi.supabase.co";
+const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlbnhtb2R6d3ZlZWp5d2ZrZm9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2NzUwMTQsImV4cCI6MjEwMjI1MTAxNH0.7F1GZxsDgdRb2NfVXjOUs3OVxEXcvc3HHy4OgWIGhcc";
+const BF_ID="1idLAdw49TU1gIg27Ja",BUCKET="issuer-logos",MAX_PX=320,IGN_KEY="logoMgrIgnored_v1";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// กติกาจับคู่ชื่อ/prefix เหมือนใน index.html ทุกประการ
+const norm=n=>String(n||'').toLowerCase().replace(/บริษัท|จำกัด|มหาชน|[\s.\-_,()]/g,'');
+const prefixOf=c=>{const m=String(c||'').toUpperCase().match(/^[A-Z&]+/);return m?m[0]:''};
+const dom=r=>String(typeof r==='string'?r:r.domain||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').split('/')[0];
+const bfUrl=(d,px=128)=>'https://cdn.brandfetch.io/domain/'+encodeURIComponent(d)+'/w/'+px+'/h/'+px+'/fallback/404?c='+BF_ID;
+function toast(t,err){const m=$('#msg');m.textContent=t;m.className=err?'err':'';m.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>m.style.display='none',3500)}
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-let ROWS = [];
-const BF_MISSING = new Set(); // issuer_key ที่ Brandfetch โหลดไม่ขึ้น
-let filter = 'all', query = '';
+let ROWS=[],BONDS=[],CNT=new Map(),UN=[],tab='iss',filter='all',status='',query='';
+const BF=new Map(); // domain -> 'ok' | 'miss'
+let IGN=new Set(JSON.parse(localStorage.getItem(IGN_KEY)||'[]'));
+let byName=new Map(),byPre=new Map();
 
-const $ = s => document.querySelector(s);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toast(t, err){ const m = $('#msg'); m.textContent = t; m.className = err ? 'err' : ''; m.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => m.style.display = 'none', 3500); }
-
-function domainOf(r){
-  return String(r.domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+function build(){
+  byName=new Map();byPre=new Map();CNT=new Map();
+  ROWS.forEach(r=>{
+    [r.name_th,...String(r.name_aliases||'').split('|')].forEach(n=>{const k=norm(n);if(k)byName.set(k,r)});
+    const p=String(r.code_prefix||'').toUpperCase();if(p)byPre.set(p,r);
+  });
+  const g=new Map();
+  BONDS.forEach(b=>{
+    const r=byName.get(norm(b.issuer_name))||byPre.get(prefixOf(b.code));
+    if(r){CNT.set(r.issuer_key,(CNT.get(r.issuer_key)||0)+1);return}
+    const gk=norm(b.issuer_name)||('p:'+prefixOf(b.code));
+    if(!g.has(gk))g.set(gk,{gk,name:b.issuer_name||'',codes:[],pre:{}});
+    const x=g.get(gk);x.codes.push(b.code);const p=prefixOf(b.code);if(p)x.pre[p]=(x.pre[p]||0)+1;
+  });
+  UN=[...g.values()].filter(x=>!IGN.has(x.gk)).sort((a,b)=>b.codes.length-a.codes.length);
 }
-function bfUrl(r){
-  const d = domainOf(r); if(!d) return '';
-  return 'https://cdn.brandfetch.io/domain/' + encodeURIComponent(d) + '/w/128/h/128/fallback/404?c=' + BRANDFETCH_CLIENT_ID;
-}
-
 async function load(){
-  const { data, error } = await sb.from('issuers').select('*').order('name_th');
-  if(error){ $('#list').innerHTML = '<div class="empty">โหลดไม่สำเร็จ: ' + esc(error.message) + '<br>(รัน setup-issuer-logos.sql แล้วหรือยัง?)</div>'; return; }
-  ROWS = data || [];
-  render();
+  const a=await sb.from('issuers').select('*').order('name_th');
+  if(a.error){$('#list').innerHTML='<div class="empty">โหลดตาราง issuers ไม่สำเร็จ: '+esc(a.error.message)+'<br>รัน setup-issuer-logos.sql แล้วหรือยัง?</div>';return}
+  ROWS=a.data||[];BONDS=[];
+  for(let i=0;;i+=1000){const b=await sb.from('bonds').select('code,issuer_name').range(i,i+999);if(b.error||!b.data)break;BONDS.push(...b.data);if(b.data.length<1000)break}
+  build();render();bfCheck();
 }
+function bfCheck(){
+  const todo=[...new Set(ROWS.map(dom).filter(d=>d&&!BF.has(d)))];if(!todo.length)return;
+  let left=todo.length;
+  todo.forEach(d=>{const im=new Image();
+    const done=v=>{BF.set(d,v);if(--left===0||left%10===0)render()};
+    im.onload=()=>done('ok');im.onerror=()=>done('miss');im.referrerPolicy='origin';im.src=bfUrl(d);});
+}
+const bfState=r=>{const d=dom(r);return !d?'none':(BF.get(d)||'wait')};
 
 function render(){
-  const q = query.trim().toLowerCase();
-  const rows = ROWS.filter(r => {
-    if(filter === 'own' && !r.own_logo_url) return false;
-    if(filter === 'nobf' && !(BF_MISSING.has(r.issuer_key) || !domainOf(r))) return false;
-    if(!q) return true;
-    return [r.name_th, r.name_en, r.ticker, r.domain, r.issuer_key].some(v => String(v || '').toLowerCase().includes(q));
+  $('#tun').textContent='ยังไม่มีในตาราง'+(UN.length?' ('+UN.length+')':'');
+  $('#bar').style.display=tab==='iss'?'flex':'none';
+  const own=ROWS.filter(r=>r.own_logo_url).length;
+  const nolo=ROWS.filter(r=>!r.own_logo_url&&['miss','none'].includes(bfState(r))).length;
+  $('#stats').textContent=`ผู้ออก ${ROWS.length} ราย · มีโลโก้ของเรา ${own} · ไม่มีโลโก้เลย ${nolo} · หุ้นกู้ที่ยังจับคู่ไม่ได้ ${UN.reduce((s,x)=>s+x.codes.length,0)} รายการ`;
+  $('#list').innerHTML=tab==='iss'?issuersHTML():unHTML();
+}
+function issuersHTML(){
+  const q=query.trim().toLowerCase();
+  const rows=ROWS.filter(r=>{
+    const s=bfState(r),miss=s==='miss'||s==='none';
+    if(filter==='own'&&!r.own_logo_url)return false;
+    if(filter==='nobf'&&!miss)return false;
+    if(filter==='nologo'&&!(miss&&!r.own_logo_url))return false;
+    if(status&&r.logo_status!==status)return false;
+    return !q||[r.name_th,r.name_en,r.ticker,r.domain,r.issuer_key,r.code_prefix,r.name_aliases].some(v=>String(v||'').toLowerCase().includes(q));
   });
-  if(!rows.length){ $('#list').innerHTML = '<div class="empty">ไม่พบรายการ</div>'; return; }
-  $('#list').innerHTML = rows.map(r => {
-    const k = esc(r.issuer_key), bf = bfUrl(r);
-    const missing = BF_MISSING.has(r.issuer_key) || !bf;
-    return `<div class="row" data-k="${k}">
-      <div class="nm">${esc(r.name_th || r.name_en || r.issuer_key)}</div>
-      <div class="meta">${esc(r.ticker || '')} ${r.ticker ? '·' : ''} ${esc(domainOf(r) || 'ไม่มีโดเมน')} · key: ${k}</div>
-      <div class="logos">
-        <div class="lb"><div class="box">${bf && !missing ? `<img src="${esc(bf)}" alt="" data-bf="${k}" referrerpolicy="origin">` : ''}</div>
-          <div class="cap">Brandfetch</div>
-          <div class="tag ${missing ? 'bad' : 'ok'}" data-bft="${k}">${bf ? (missing ? 'ไม่พบโลโก้' : 'มีโลโก้') : 'ไม่มีโดเมน'}</div></div>
-        <div class="lb"><div class="box">${r.own_logo_url ? `<img src="${esc(r.own_logo_url)}" alt="">` : ''}</div>
-          <div class="cap">โลโก้ของเรา</div>
-          <div class="tag ${r.own_logo_url ? 'ok' : ''}">${r.own_logo_url ? 'อัปโหลดแล้ว' : 'ยังไม่มี'}</div></div>
-      </div>
-      <div class="acts">
-        <button data-up="${k}">${r.own_logo_url ? 'เปลี่ยนไฟล์' : 'อัปโหลดโลโก้'}</button>
-        ${r.own_logo_url ? `<label class="sw"><input type="checkbox" data-src="${k}" ${r.logo_source === 'own' ? 'checked' : ''}> ใช้ของเราแทน Brandfetch (Brandfetch โลโก้ผิด)</label>
-        <button class="del" data-del="${k}">ลบ</button>` : ''}
-      </div>
-    </div>`;
+  if(!rows.length)return'<div class="empty">ไม่พบรายการ</div>';
+  return rows.map(r=>{
+    const k=esc(r.issuer_key),d=dom(r),s=bfState(r),n=CNT.get(r.issuer_key)||0;
+    const bs={ok:['ok','Brandfetch: มีโลโก้'],miss:['bad','Brandfetch: ไม่พบ'],none:['warn','ไม่มีโดเมน'],wait:['','กำลังตรวจ Brandfetch…']}[s];
+    return `<div class="row" data-k="${k}"><div class="hd">
+      <div class="th"><div class="box">${s==='ok'?`<img src="${esc(bfUrl(d))}" alt="">`:''}<small>BF</small></div>
+      <div class="box">${r.own_logo_url?`<img src="${esc(r.own_logo_url)}" alt="">`:''}<small>เรา</small></div></div>
+      <div style="min-width:0"><div class="nm">${esc(r.name_th||r.name_en||r.issuer_key)}</div>
+      <div class="meta">${esc([r.ticker,d,r.code_prefix&&'prefix '+r.code_prefix].filter(Boolean).join(' · '))||'—'} · key: ${k}</div></div></div>
+      <div class="bd"><span class="b ${bs[0]}">${bs[1]}</span>
+        <span class="b ${r.own_logo_url?'ok':''}">${r.own_logo_url?'มีโลโก้ของเรา':'ยังไม่อัปโหลด'}</span>
+        <span class="b ${r.logo_status==='verified'?'ok':r.logo_status==='review'?'warn':''}">${esc(r.logo_status||'-')}</span>
+        <span class="b">หุ้นกู้ ${n} รายการ</span></div>
+      <div class="acts"><button data-up="${k}">${r.own_logo_url?'เปลี่ยนโลโก้':'อัปโหลดโลโก้'}</button>
+        <button class="g" data-ed="${k}">แก้ข้อมูล</button>
+        ${r.own_logo_url?`<label class="sw"><input type="checkbox" data-src="${k}" ${r.logo_source==='own'?'checked':''}> ใช้ของเราแทน Brandfetch</label><button class="d" data-rm="${k}">ลบโลโก้</button>`:''}
+        <button class="d" data-del="${k}" style="margin-left:auto">ลบผู้ออก</button></div></div>`;
   }).join('');
 }
-
-// Brandfetch โหลดไม่ขึ้น -> ทำเครื่องหมายว่าไม่มี
-document.addEventListener('error', e => {
-  const img = e.target;
-  if(!img || img.tagName !== 'IMG' || !img.dataset.bf) return;
-  BF_MISSING.add(img.dataset.bf);
-  img.remove();
-  const t = document.querySelector('[data-bft="' + CSS.escape(img.dataset.bf) + '"]');
-  if(t){ t.textContent = 'ไม่พบโลโก้'; t.className = 'tag bad'; }
-}, true);
-
-// ย่อภาพ raster เป็น PNG (SVG ใช้ไฟล์เดิม)
-function prepare(file){
-  return new Promise((resolve, reject) => {
-    if(file.type === 'image/svg+xml') return resolve({ blob: file, ext: 'svg', type: 'image/svg+xml' });
-    if(!/^image\/(png|jpeg|webp)$/.test(file.type)) return reject(new Error('รองรับเฉพาะ PNG, JPG, WEBP, SVG'));
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => {
-      const sc = Math.min(1, MAX_PX / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob(b => { URL.revokeObjectURL(url); b ? resolve({ blob: b, ext: 'png', type: 'image/png' }) : reject(new Error('แปลงภาพไม่สำเร็จ')); }, 'image/png');
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('อ่านไฟล์ภาพไม่ได้')); };
-    img.src = url;
-  });
+function unHTML(){
+  if(!UN.length)return'<div class="empty">หุ้นกู้ทุกรายการจับคู่กับตาราง issuers ได้หมดแล้ว 🎉</div>';
+  return UN.map((x,i)=>{
+    const pre=Object.entries(x.pre).sort((a,b)=>b[1]-a[1])[0];
+    return `<div class="row"><div class="nm">${esc(x.name||'(ไม่มีชื่อผู้ออก)')}</div>
+      <div class="meta">${x.codes.length} รายการ: ${esc(x.codes.slice(0,6).join(', '))}${x.codes.length>6?' …':''}${pre?' · prefix ที่พบ '+esc(pre[0]):''}</div>
+      <div class="acts"><button data-nw="${i}">สร้างผู้ออกใหม่</button><button class="g" data-al="${i}">เป็นชื่อเรียกอื่นของผู้ออกเดิม</button><button class="g" data-ig="${i}">ไม่ต้องมีโลโก้ (ซ่อน)</button></div></div>`}).join('');
 }
 
-async function upload(key, file){
-  const r = ROWS.find(x => x.issuer_key === key); if(!r) return;
-  try{
-    const p = await prepare(file);
-    if(p.blob.size > 1048576) throw new Error('ไฟล์ใหญ่เกิน 1 MB');
-    const path = key + '.' + p.ext;
-    const { error: e1 } = await sb.storage.from(BUCKET).upload(path, p.blob, { upsert: true, contentType: p.type, cacheControl: '3600' });
-    if(e1) throw e1;
-    // ถ้าเปลี่ยนนามสกุล (เช่น svg -> png) ลบไฟล์เก่าทิ้ง
-    if(r.logo_path && r.logo_path !== path) await sb.storage.from(BUCKET).remove([r.logo_path]);
-    const pub = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl + '?v=' + Date.now(); // ?v= กันแคชเมื่อแทนที่ไฟล์
-    const patch = { own_logo_url: pub, logo_path: path };
-    // ถ้า Brandfetch ไม่มีโลโก้ ให้ถือว่าใช้ของเราได้เลย (สถานะ none -> ไม่ซ่อน)
-    const { error: e2 } = await sb.from('issuers').update(patch).eq('issuer_key', key);
-    if(e2) throw e2;
-    Object.assign(r, patch);
-    toast('อัปโหลดแล้ว: ' + (r.name_th || key));
-    render();
-  }catch(err){ toast('ผิดพลาด: ' + (err.message || err), true); }
+// ---------- อัปโหลดโลโก้ ----------
+function prepare(f){return new Promise((ok,no)=>{
+  if(f.type==='image/svg+xml')return ok({blob:f,ext:'svg',type:f.type});
+  if(!/^image\/(png|jpeg|webp)$/.test(f.type))return no(new Error('รองรับเฉพาะ PNG, JPG, WEBP, SVG'));
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const sc=Math.min(1,MAX_PX/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    c.toBlob(b=>{URL.revokeObjectURL(u);b?ok({blob:b,ext:'png',type:'image/png'}):no(new Error('แปลงภาพไม่สำเร็จ'))},'image/png')};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('อ่านไฟล์ภาพไม่ได้'))};im.src=u})}
+async function upload(key,file){
+  const r=ROWS.find(x=>x.issuer_key===key);if(!r)return;
+  try{const p=await prepare(file);if(p.blob.size>1048576)throw new Error('ไฟล์ใหญ่เกิน 1 MB');
+    const path=key+'.'+p.ext;
+    let e=(await sb.storage.from(BUCKET).upload(path,p.blob,{upsert:true,contentType:p.type,cacheControl:'3600'})).error;if(e)throw e;
+    if(r.logo_path&&r.logo_path!==path)await sb.storage.from(BUCKET).remove([r.logo_path]);
+    const patch={own_logo_url:sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl+'?v='+Date.now(),logo_path:path};
+    e=(await sb.from('issuers').update(patch).eq('issuer_key',key)).error;if(e)throw e;
+    Object.assign(r,patch);toast('อัปโหลดแล้ว: '+(r.name_th||key));render();
+  }catch(err){toast('ผิดพลาด: '+(err.message||err),true)}
+}
+async function setSrc(key,own){
+  const r=ROWS.find(x=>x.issuer_key===key),v=own?'own':'auto';
+  const {error}=await sb.from('issuers').update({logo_source:v}).eq('issuer_key',key);
+  if(error){toast('ผิดพลาด: '+error.message,true);return render()}
+  r.logo_source=v;toast(own?'ใช้โลโก้ของเราแทน Brandfetch':'ใช้ Brandfetch ก่อน สำรองด้วยของเรา');
+}
+async function rmLogo(key){
+  const r=ROWS.find(x=>x.issuer_key===key);if(!confirm('ลบโลโก้ของ '+(r.name_th||key)+' ?'))return;
+  try{if(r.logo_path){const {error}=await sb.storage.from(BUCKET).remove([r.logo_path]);if(error)throw error}
+    const patch={own_logo_url:null,logo_path:null,logo_source:'auto'};
+    const {error}=await sb.from('issuers').update(patch).eq('issuer_key',key);if(error)throw error;
+    Object.assign(r,patch);toast('ลบโลโก้แล้ว');render();
+  }catch(err){toast('ผิดพลาด: '+(err.message||err),true)}
+}
+async function delIssuer(key){
+  const r=ROWS.find(x=>x.issuer_key===key);
+  if(!confirm('ลบผู้ออก "'+(r.name_th||key)+'" ออกจากตาราง? (หุ้นกู้จะไม่ถูกลบ แต่จะไม่มีโลโก้)'))return;
+  try{if(r.logo_path)await sb.storage.from(BUCKET).remove([r.logo_path]);
+    const {error}=await sb.from('issuers').delete().eq('issuer_key',key);if(error)throw error;
+    toast('ลบผู้ออกแล้ว');await load();
+  }catch(err){toast('ผิดพลาด: '+(err.message||err),true)}
 }
 
-async function setSource(key, own){
-  const r = ROWS.find(x => x.issuer_key === key); if(!r) return;
-  const v = own ? 'own' : 'auto';
-  const { error } = await sb.from('issuers').update({ logo_source: v }).eq('issuer_key', key);
-  if(error){ toast('ผิดพลาด: ' + error.message, true); render(); return; }
-  r.logo_source = v; toast(own ? 'ใช้โลโก้ของเราแทน Brandfetch' : 'ใช้ Brandfetch ก่อน แล้วสำรองด้วยของเรา');
+// ---------- ฟอร์มเพิ่ม/แก้ผู้ออก ----------
+const F={key:$('#f_key'),th:$('#f_th'),en:$('#f_en'),al:$('#f_al'),pre:$('#f_pre'),dom:$('#f_dom'),tk:$('#f_ticker'),st:$('#f_st'),note:$('#f_note')};
+let editing=null;
+function slug(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}
+function uniqKey(base){let k=slug(base)||'issuer',n=k,i=2;while(ROWS.some(r=>r.issuer_key===n))n=k+'-'+i++;return n}
+function openEd(key,preset){
+  editing=key;const r=key?ROWS.find(x=>x.issuer_key===key):(preset||{});
+  $('#edt').textContent=key?'แก้ข้อมูลผู้ออก':'เพิ่มผู้ออกใหม่';
+  F.key.value=r.issuer_key||uniqKey(r.code_prefix||r.ticker||r.name_en);F.key.readOnly=!!key;
+  F.th.value=r.name_th||'';F.en.value=r.name_en||'';F.al.value=r.name_aliases||'';F.pre.value=r.code_prefix||'';
+  F.dom.value=r.domain||'';F.tk.value=r.ticker||'';F.st.value=r.logo_status||'draft';F.note.value=r.note||'';
+  pv();$('#ed').showModal();
 }
-
-async function removeLogo(key){
-  const r = ROWS.find(x => x.issuer_key === key); if(!r) return;
-  if(!confirm('ลบโลโก้ของ ' + (r.name_th || key) + ' ?')) return;
-  try{
-    if(r.logo_path){ const { error } = await sb.storage.from(BUCKET).remove([r.logo_path]); if(error) throw error; }
-    const patch = { own_logo_url: null, logo_path: null, logo_source: 'auto' };
-    const { error: e2 } = await sb.from('issuers').update(patch).eq('issuer_key', key);
-    if(e2) throw e2;
-    Object.assign(r, patch); toast('ลบแล้ว'); render();
-  }catch(err){ toast('ผิดพลาด: ' + (err.message || err), true); }
+let pvT;function pv(){clearTimeout(pvT);pvT=setTimeout(()=>{
+  const d=dom(F.dom.value),im=$('#pvimg'),t=$('#pvt');
+  if(!d){im.hidden=true;t.textContent='พิมพ์โดเมนเพื่อดูตัวอย่างจาก Brandfetch';return}
+  t.textContent='กำลังตรวจ…';im.hidden=true;im.onload=()=>{im.hidden=false;t.textContent='พบโลโก้ใน Brandfetch'};
+  im.onerror=()=>{im.hidden=true;t.textContent='Brandfetch ไม่พบโลโก้ของโดเมนนี้'};im.src=bfUrl(d,96)},350)}
+F.dom.addEventListener('input',pv);
+$('#save').onclick=async()=>{
+  const key=F.key.value.trim();
+  if(!/^[a-z0-9_-]+$/.test(key))return toast('issuer_key ใช้ได้เฉพาะ a-z 0-9 _ -',true);
+  if(!F.th.value.trim()&&!F.en.value.trim())return toast('ต้องใส่ชื่อไทยหรืออังกฤษอย่างน้อยหนึ่งช่อง',true);
+  if(!editing&&ROWS.some(r=>r.issuer_key===key))return toast('issuer_key นี้มีอยู่แล้ว',true);
+  const pre=F.pre.value.trim().toUpperCase();
+  const o={name_th:F.th.value.trim()||null,name_en:F.en.value.trim()||null,name_aliases:F.al.value.trim()||null,code_prefix:pre||null,
+    domain:dom(F.dom.value)||null,ticker:F.tk.value.trim().toUpperCase()||null,logo_status:F.st.value,note:F.note.value.trim()||null};
+  const dup=pre&&ROWS.find(r=>String(r.code_prefix||'').toUpperCase()===pre&&r.issuer_key!==key);
+  if(dup&&!confirm('code_prefix '+pre+' ซ้ำกับ "'+(dup.name_th||dup.issuer_key)+'" ต้องการบันทึกต่อหรือไม่?'))return;
+  const q=editing?sb.from('issuers').update(o).eq('issuer_key',key):sb.from('issuers').insert({issuer_key:key,...o});
+  const {error}=await q;if(error)return toast('ผิดพลาด: '+error.message,true);
+  $('#ed').close();toast(editing?'บันทึกแล้ว':'เพิ่มผู้ออกแล้ว');await load();
+};
+// ---------- เพิ่มชื่อเรียกอื่น ----------
+let aliasFor=null;
+function openAlias(i){
+  aliasFor=UN[i];$('#a_name').value=aliasFor.name||'';
+  $('#a_sel').innerHTML=ROWS.map(r=>`<option value="${esc(r.issuer_key)}">${esc(r.name_th||r.name_en||r.issuer_key)}${r.ticker?' ('+esc(r.ticker)+')':''}</option>`).join('');
+  $('#ad').showModal();
 }
-
-// events
-const picker = document.createElement('input');
-picker.type = 'file'; picker.accept = 'image/png,image/jpeg,image/webp,image/svg+xml';
-let pickKey = null;
-picker.onchange = () => { const f = picker.files[0]; picker.value = ''; if(f && pickKey) upload(pickKey, f); };
-
-$('#list').addEventListener('click', e => {
-  const u = e.target.closest('[data-up]'); if(u){ pickKey = u.dataset.up; picker.click(); return; }
-  const d = e.target.closest('[data-del]'); if(d) removeLogo(d.dataset.del);
+$('#a_ok').onclick=async()=>{
+  const r=ROWS.find(x=>x.issuer_key===$('#a_sel').value);if(!r||!aliasFor.name)return toast('ไม่มีชื่อให้เพิ่ม — ใช้ "สร้างผู้ออกใหม่" แทน',true);
+  const al=[r.name_aliases,aliasFor.name].filter(Boolean).join('|');
+  const {error}=await sb.from('issuers').update({name_aliases:al}).eq('issuer_key',r.issuer_key);
+  if(error)return toast('ผิดพลาด: '+error.message,true);
+  $('#ad').close();toast('เพิ่มชื่อเรียกอื่นแล้ว');await load();
+};
+// ---------- Export ----------
+$('#exp').onclick=()=>{
+  const cols=['issuer_key','name_th','name_aliases','name_en','ticker','code_prefix','domain','logo_url','logo_status','logo_source','own_logo_url','logo_path','note'];
+  const cell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const csv='\ufeff'+cols.join(',')+'\r\n'+ROWS.map(r=>cols.map(c=>cell(r[c])).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='issuers_export.csv';a.click();
+};
+// ---------- events ----------
+const picker=document.createElement('input');picker.type='file';picker.accept='image/png,image/jpeg,image/webp,image/svg+xml';
+let pickKey=null;picker.onchange=()=>{const f=picker.files[0];picker.value='';if(f&&pickKey)upload(pickKey,f)};
+$('#list').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.up){pickKey=d.up;picker.click()}else if(d.ed)openEd(d.ed);else if(d.rm)rmLogo(d.rm);else if(d.del)delIssuer(d.del);
+  else if(d.nw!==undefined){const x=UN[+d.nw],p=Object.entries(x.pre).sort((a,b)=>b[1]-a[1])[0];openEd(null,{name_th:x.name,code_prefix:p?p[0]:''})}
+  else if(d.al!==undefined)openAlias(+d.al);
+  else if(d.ig!==undefined){IGN.add(UN[+d.ig].gk);localStorage.setItem(IGN_KEY,JSON.stringify([...IGN]));build();render()}
 });
-$('#list').addEventListener('change', e => { const c = e.target.closest('[data-src]'); if(c) setSource(c.dataset.src, c.checked); });
-$('#q').addEventListener('input', e => { query = e.target.value; render(); });
-document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
-  filter = b.dataset.f; render();
-}));
-
+$('#list').addEventListener('change',e=>{const c=e.target.closest('[data-src]');if(c)setSrc(c.dataset.src,c.checked)});
+const rowOf=e=>e.target.closest('.row[data-k]');
+$('#list').addEventListener('dragover',e=>{const r=rowOf(e);if(r){e.preventDefault();r.classList.add('drag')}});
+$('#list').addEventListener('dragleave',e=>{const r=rowOf(e);if(r)r.classList.remove('drag')});
+$('#list').addEventListener('drop',e=>{const r=rowOf(e);if(!r)return;e.preventDefault();r.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)upload(r.dataset.k,f)});
+$('#q').oninput=e=>{query=e.target.value;render()};$('#st').onchange=e=>{status=e.target.value;render()};
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));filter=b.dataset.f;render()});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));tab=b.dataset.t;render()});
+$('#add').onclick=()=>openEd(null);
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 load();
 </script>
 </body>
