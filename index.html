@@ -821,6 +821,9 @@
   .pm-banner{flex:none; display:flex; flex-direction:column; background:#fff; border-radius:17px 17px 0 0; padding:2.4cqw 3cqw 0;}
   .pm-logo{width:100%; aspect-ratio:5/1; display:flex; align-items:center; justify-content:center; overflow:hidden;}
   .pm-logo img{max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block;}
+  /* โลโก้ผู้ออก (ระบบเดียวกับการ์ดอื่น) สูงเต็มกรอบ 5:1; ถ้ายังไม่มีโลโก้ให้ซ่อนกรอบ */
+  .pm-logo .il{width:auto; height:100%; aspect-ratio:1/1;}
+  .pm-logo:has(.il:empty){display:none;}
   .pm-status{
     align-self:flex-end; order:-1; margin-bottom:1.2cqw; z-index:2;
     background:linear-gradient(100deg,#FBE28A,#F5C542); color:var(--maroon);
@@ -901,11 +904,10 @@
     padding:.8cqw 2.6cqw; border-radius:999px; box-shadow:0 3px 8px -2px rgba(0,0,0,.3);
   }
   .sec-top{
-    flex:none; position:relative; overflow:hidden; color:#fff; text-align:center;
+    flex:none; position:relative; overflow:hidden; color:#111; text-align:center;
     padding:4.6cqw 5cqw 4.4cqw;
-    background:
-      radial-gradient(80cqw 45cqw at 95% -15%, rgba(255,226,160,.28), transparent 62%),
-      linear-gradient(135deg,#7F2B3C 0%, #A3404A 52%, #C98258 120%);
+    background:#fff;
+    border-bottom:1px solid var(--line);
   }
   .sec-badge{
     display:inline-flex; align-items:center; gap:1.2cqw; font-size:10px; font-size:max(9.5px,2.7cqw);
@@ -914,7 +916,7 @@
   }
   .sec-code{font-family:'Kanit','Noto Sans Thai',sans-serif; font-weight:700; letter-spacing:.5px;
     font-size:28px; font-size:max(24px,9cqw); line-height:1.15; margin-top:0; overflow-wrap:anywhere;}
-  .sec-issuer{font-size:12px; font-size:max(12px,3.4cqw); opacity:.92; margin-top:.8cqw; line-height:1.35;
+  .sec-issuer{font-size:12px; font-size:max(12px,3.4cqw); color:#111; opacity:1; margin-top:.8cqw; line-height:1.35;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
   .sec-kpis{display:grid; grid-template-columns:1fr 1fr; gap:2.4cqw; padding:3.4cqw 5cqw 0;}
   .sec-kpi{border-radius:3cqw; padding:2.2cqw 3cqw; text-align:center; background:#FBF6EC; border:1px solid var(--line);}
@@ -1288,14 +1290,18 @@ const IL_CACHE_KEY = 'issuersCache_v1';
 let ISSUERS = [];
 let _ilByName = new Map();
 let _ilByPrefix = new Map();
+let _ilByKey = new Map();
+let _ilBySym = new Map();
 function ilEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 // ทำชื่อให้เทียบกันได้: ตัด "บริษัท / จำกัด / (มหาชน)" ช่องว่าง จุด ขีด วงเล็บ
 function ilNorm(n){ return String(n || '').toLowerCase().replace(/บริษัท|จำกัด|มหาชน|[\s.\-_,()]/g, ''); }
 function ilPrefix(code){ const m = String(code || '').toUpperCase().match(/^[A-Z&]+/); return m ? m[0] : ''; }
 function ilBuildIndex(rows){
   ISSUERS = Array.isArray(rows) ? rows : [];
-  _ilByName = new Map(); _ilByPrefix = new Map();
+  _ilByName = new Map(); _ilByPrefix = new Map(); _ilByKey = new Map(); _ilBySym = new Map();
   ISSUERS.forEach(r => {
+    [r.code_prefix, r.ticker, r.issuer_key].forEach(v => { const k = String(v || '').trim().toUpperCase(); if(k && !_ilBySym.has(k)) _ilBySym.set(k, r); });
+    _ilByKey.set(String(r.issuer_key), r);
     const names = [r.name_th].concat(String(r.name_aliases || '').split('|'));
     names.forEach(n => { const k = ilNorm(n); if(k) _ilByName.set(k, r); });
     const pre = String(r.code_prefix || '').toUpperCase();
@@ -1304,7 +1310,7 @@ function ilBuildIndex(rows){
 }
 function ilFind(b){
   if(!b) return null;
-  return _ilByName.get(ilNorm(b.issuer)) || _ilByPrefix.get(ilPrefix(b.code)) || null;
+  return (b.issuerKey && _ilByKey.get(String(b.issuerKey))) || (b.symbol && _ilBySym.get(String(b.symbol).trim().toUpperCase())) || _ilByName.get(ilNorm(b.issuer)) || _ilByPrefix.get(ilPrefix(b.code)) || null;
 }
 // ลำดับลองโหลดภาพ (ถ้าโหลดไม่ขึ้น จะลองลิงก์ถัดไปอัตโนมัติ — ดู error handler ด้านล่าง)
 //  logo_source = 'auto' (ค่าเริ่มต้น): Brandfetch (ไอคอน -> โลโก้ปกติ) -> โลโก้ที่อัปโหลดเอง (own_logo_url) -> logo_url เดิม -> ซ่อน
@@ -1342,15 +1348,16 @@ function ilInner(b, px){
   if(!urls.length) return '';
   return '<img class="il-img" data-ik="' + ilEsc(r.issuer_key) + '" data-i="0" data-px="' + px + '" alt="" loading="lazy" decoding="async" referrerpolicy="origin" src="' + ilEsc(urls[0]) + '">';
 }
-// size: 'sm' (การ์ดรายการ) | 'lg' (การ์ด Highlight)
+// size: 'sm' (การ์ดรายการ) | 'lg' (การ์ด Highlight / ตลาดแรก)
+// b.issuerKey (ถ้ามี) ใช้จับคู่กับตาราง issuers ก่อนชื่อ/prefix
 function issuerLogoHTML(b, size){
   const px = size === 'lg' ? 128 : 96;
-  return '<span class="il il-' + (size === 'lg' ? 'lg' : 'sm') + '" data-nm="' + ilEsc(b.issuer || '') + '" data-code="' + ilEsc(b.code || '') + '" data-px="' + px + '" aria-hidden="true">' + ilInner(b, px) + '</span>';
+  return '<span class="il il-' + (size === 'lg' ? 'lg' : 'sm') + '" data-nm="' + ilEsc(b.issuer || '') + '" data-code="' + ilEsc(b.code || '') + '" data-key="' + ilEsc(b.issuerKey || '') + '" data-sym="' + ilEsc(b.symbol || '') + '" data-px="' + px + '" aria-hidden="true">' + ilInner(b, px) + '</span>';
 }
 // เติม/ซ่อนโลโก้ในการ์ดที่วาดไปแล้ว (หลังโหลดตาราง issuers เสร็จ)
 function ilRefreshAll(){
   document.querySelectorAll('.il[data-code]').forEach(el => {
-    el.innerHTML = ilInner({ issuer: el.dataset.nm, code: el.dataset.code }, +el.dataset.px || 96);
+    el.innerHTML = ilInner({ issuer: el.dataset.nm, code: el.dataset.code, issuerKey: el.dataset.key, symbol: el.dataset.sym }, +el.dataset.px || 96);
   });
 }
 // โหลดภาพไม่ขึ้น -> ลองลิงก์ถัดไป -> ถ้าหมดแล้วซ่อนโลโก้ (ไม่แสดงอะไรแทน)
@@ -2933,7 +2940,7 @@ function primaryCardHTML(p, i){
     <div class="mk-frame pm-frame"><article class="mk-card">
       <div class="pm-banner">
         <span class="pm-status" data-pm-status="${i}">${scEsc(pmStatusLabel(p))}</span>
-        <div class="pm-logo"><img src="${p.banner}" alt="${scEsc(p.issuer)}" loading="lazy"></div>
+        <div class="pm-logo">${issuerLogoHTML({ issuer: p.issuer, issuerKey: p.issuerKey, symbol: p.symbol }, 'lg')}</div>
       </div>
       <div class="pm-body">
         <div class="pm-issuer">${scEsc(p.issuer)}</div>
@@ -3212,7 +3219,7 @@ async function loadPrimary(){
   const now = Date.now();
   PRIMARY_BONDS = (data || [])
     .map(r => Object.assign({ chips: [], phones: [] }, r.data || {}, { id: r.id, banner: r.banner, poster: r.poster }))
-    .filter(p => p.banner && new Date(p.closeAt).getTime() >= now)
+    .filter(p => new Date(p.closeAt).getTime() >= now)
     .sort((a, b) => new Date(a.openAt) - new Date(b.openAt));
   renderPrimary();
 }
